@@ -1,0 +1,1822 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>Deuda Cero_v 2.1.1</title>
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" type="image/svg+xml" href="./icon.svg">
+  <link rel="apple-touch-icon" href="./icon-192.png">
+  <meta name="theme-color" content="#0b0f17">
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- SDKs Firebase v10 (Compat) -->
+  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
+
+  <style>
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      width: 100%;
+      max-width: 100%;
+      min-height: 100vh;
+      min-height: 100dvh;
+      box-sizing: border-box;
+      overflow-x: hidden;
+      overflow-x: clip;
+    }
+
+    body {
+      width: 100%;
+      max-width: 100%;
+      min-height: 100vh;
+      min-height: 100dvh;
+      box-sizing: border-box;
+      margin: 0;
+      padding-left: env(safe-area-inset-left, 0px);
+      padding-right: env(safe-area-inset-right, 0px);
+      padding-bottom: calc(6rem + env(safe-area-inset-bottom, 0px));
+      background: radial-gradient(circle at top left, #1e293b, #0f172a, #090d16);
+      color: #f8fafc;
+      font-family: system-ui, -apple-system, sans-serif;
+    }
+
+    header.app-header {
+      padding-top: calc(1rem + env(safe-area-inset-top, 0px));
+    }
+
+    .glass-card {
+      background: rgba(15, 23, 42, 0.72);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.10);
+      box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.40);
+    }
+
+    .glass-card-global {
+      background: rgba(15, 118, 110, 0.28);
+      border: 1px solid rgba(45, 212, 191, 0.30);
+    }
+
+    .glass-card-creditos {
+      background: rgba(6, 78, 59, 0.30);
+      border: 1px solid rgba(16, 185, 129, 0.25);
+    }
+
+    .glass-card-prestamos {
+      background: rgba(30, 58, 138, 0.30);
+      border: 1px solid rgba(59, 130, 246, 0.25);
+    }
+
+    .glass-card-hipotecas {
+      background: rgba(88, 28, 135, 0.30);
+      border: 1px solid rgba(168, 85, 247, 0.25);
+    }
+
+    .accordion-content {
+      transition: max-height 0.35s cubic-bezier(0, 1, 0, 1);
+      max-height: 0;
+      overflow: hidden;
+    }
+    .accordion-content.open {
+      max-height: 2800px;
+      transition: max-height 0.4s ease-in-out;
+    }
+    .chevron { transition: transform 0.25s ease; }
+    .chevron.rotate { transform: rotate(180deg); }
+    .hexagon { clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%); }
+
+    @media (orientation: landscape) {
+      .app-container {
+        max-width: 32rem;
+      }
+      body {
+        padding-bottom: calc(3rem + env(safe-area-inset-bottom, 0px));
+      }
+    }
+  </style>
+</head>
+<body class="select-none flex flex-col justify-between text-base">
+
+  <!-- Header fijo translúcido -->
+  <header class="app-header glass-card sticky top-0 z-40 border-b border-slate-800/80 px-4 pb-4 shadow-xl">
+    <div class="app-container max-w-md mx-auto flex items-center justify-between">
+      <div class="flex items-center gap-2.5">
+        <div class="w-10 h-10 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center font-bold text-2xl shadow-inner">⚡</div>
+        <div>
+          <h1 class="text-2xl font-black tracking-tight text-slate-100 flex items-baseline gap-1.5">
+            Deuda Cero <span class="text-xs text-slate-400/80 font-normal">v2.1.1</span>
+          </h1>
+          <span id="badge-cloud-status" class="text-[10px] text-amber-400 flex items-center gap-1 font-semibold">
+            <span class="w-2 h-2 rounded-full bg-amber-400 animate-ping"></span> Conectando...
+          </span>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <button onclick="cambiarSeccion('calculadora')" class="w-10 h-10 rounded-full bg-slate-800/80 border border-slate-700/80 text-amber-400 font-black text-base flex items-center justify-center hover:bg-slate-700 transition" title="Calculadora Financiera">
+          🧮
+        </button>
+        <button onclick="cambiarSeccion('ajustes')" class="w-10 h-10 rounded-full bg-slate-800/80 border border-slate-700/80 text-slate-300 font-black text-base flex items-center justify-center hover:bg-slate-700 transition" title="Ajustes y Nube">
+          ⚙️
+        </button>
+        <button onclick="abrirTutorial()" class="w-10 h-10 rounded-full bg-slate-800/80 border border-slate-700/80 text-emerald-400 font-black text-lg flex items-center justify-center hover:bg-slate-700 transition" title="Ver Instrucciones">
+          ?
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="app-container max-w-md mx-auto p-4 space-y-6 w-full flex-grow">
+
+    <!-- Banner Notificación Mensual Automática -->
+    <div id="banner-notif-mes" class="hidden glass-card bg-emerald-500/20 border border-emerald-500/40 rounded-2xl p-4 text-sm text-emerald-200 flex items-center justify-between shadow-lg">
+      <div class="flex items-center gap-3">
+        <span class="text-2xl">📅</span>
+        <div>
+          <p class="font-bold text-slate-100" id="txt-notif-mes">¡Cuotas mensuales actualizadas!</p>
+          <p class="text-xs text-emerald-300" id="sub-notif-mes">Se han amortizado automáticamente las cuotas del nuevo periodo.</p>
+        </div>
+      </div>
+      <button onclick="cerrarNotifMes()" class="text-xs bg-emerald-500 text-slate-950 px-3 py-1.5 rounded-xl font-bold shrink-0">OK</button>
+    </div>
+
+    <!-- Navegación por Pestañas -->
+    <nav id="nav-deudas" class="grid grid-cols-4 gap-1.5 p-1.5 glass-card rounded-2xl">
+      <button id="tab-global" onclick="cambiarSeccion('global')" class="py-3 text-xs sm:text-sm font-bold rounded-xl transition bg-teal-400 text-slate-950 shadow-lg">
+        📊 Global
+      </button>
+      <button id="tab-creditos" onclick="cambiarSeccion('creditos')" class="py-3 text-xs sm:text-sm font-bold rounded-xl transition text-slate-400 hover:text-slate-200">
+        💳 Créditos
+      </button>
+      <button id="tab-prestamos" onclick="cambiarSeccion('prestamos')" class="py-3 text-xs sm:text-sm font-bold rounded-xl transition text-slate-400 hover:text-slate-200">
+        🚗 Préstamos
+      </button>
+      <button id="tab-hipotecas" onclick="cambiarSeccion('hipotecas')" class="py-3 text-xs sm:text-sm font-bold rounded-xl transition text-slate-400 hover:text-slate-200">
+        🏠 Hipotecas
+      </button>
+    </nav>
+
+    <!-- VISTA PRINCIPAL: DEUDAS Y LISTA -->
+    <div id="vista-deudas" class="space-y-6">
+      
+      <!-- Resumen Principal -->
+      <section id="panel-resumen-main" class="glass-card glass-card-global rounded-3xl p-6 space-y-5 transition-all duration-300">
+        <div class="flex justify-between items-baseline">
+          <span class="text-base uppercase tracking-wider font-bold text-slate-300" id="lbl-total-deuda">Deuda Total Consolidada</span>
+          <span id="total-deuda" class="text-3xl font-black text-rose-400 drop-shadow">0,00 €</span>
+        </div>
+
+        <div class="bg-slate-950/60 border border-slate-800/80 rounded-2xl p-4 space-y-3 backdrop-blur-md">
+          <div class="flex items-center justify-between">
+            <div>
+              <span class="text-xs uppercase font-bold text-slate-400 block mb-0.5">Capital Ya Amortizado</span>
+              <span id="total-abonado-historico" class="text-xl font-black text-emerald-400">0,00 €</span>
+            </div>
+            <div class="text-right">
+              <span class="text-xs uppercase font-bold text-slate-400 block mb-0.5">Tu Porcentaje Pagado</span>
+              <span id="porcentaje-global" class="text-xl font-black text-blue-400">0%</span>
+            </div>
+          </div>
+          <div class="w-full bg-slate-900 rounded-full h-3 overflow-hidden border border-slate-800">
+            <div id="bar-progreso-global" class="bg-gradient-to-r from-blue-500 to-emerald-400 h-3 rounded-full transition-all duration-700 w-0"></div>
+          </div>
+          <div class="flex items-center justify-between pt-1.5 border-t border-slate-800/70 text-xs">
+            <span class="text-slate-400">Coste Final Total Estimado:</span>
+            <span id="total-coste-final-global" class="font-black text-amber-300">0,00 €</span>
+          </div>
+        </div>
+
+        <div class="bg-emerald-500/15 border border-emerald-500/30 rounded-2xl p-4 flex items-center justify-between backdrop-blur-md">
+          <div>
+            <span class="text-xs uppercase font-bold text-emerald-400 block mb-1">Día de Libertad Financiera</span>
+            <span id="fecha-libertad" class="text-lg font-black text-slate-100">Calculando...</span>
+          </div>
+          <span class="text-3xl">🕊️</span>
+        </div>
+
+        <div class="grid grid-cols-2 gap-4 pt-2 border-t border-slate-800/80 text-base">
+          <div>
+            <p class="text-slate-400 text-xs font-semibold">Cuotas Mínimas</p>
+            <p id="total-cuotas" class="font-black text-slate-200 text-lg">0,00 €/mes</p>
+          </div>
+          <div>
+            <p class="text-slate-400 text-xs font-semibold">Extra de Aceleración</p>
+            <p id="total-extra" class="font-black text-emerald-400 text-lg">0,00 €/mes</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Guía Explicativa -->
+      <section class="glass-card rounded-2xl overflow-hidden">
+        <button onclick="toggleAccordion('sec-guia', 'chev-guia')" class="w-full p-4 flex items-center justify-between text-left hover:bg-slate-800/40 transition">
+          <div class="flex items-center gap-3">
+            <span class="text-2xl">💡</span>
+            <div>
+              <h2 class="text-lg font-bold text-slate-200" id="titulo-guia">Visión Global de tu Libertad</h2>
+              <p class="text-xs text-slate-400">Guía clara sin palabras técnicas</p>
+            </div>
+          </div>
+          <svg id="chev-guia" class="chevron w-5 h-5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+        </button>
+        
+        <div id="sec-guia" class="accordion-content border-t border-slate-800/80 bg-slate-950/40 p-5 space-y-3 text-base text-slate-300 leading-relaxed">
+          <div id="contenido-guia-dinamico"></div>
+        </div>
+      </section>
+
+      <!-- Configurador Aceleración -->
+      <section id="sec-panel-estrategia" class="glass-card rounded-2xl overflow-hidden">
+        <button onclick="toggleAccordion('sec-estrategia', 'chev-estrategia')" class="w-full p-4 flex items-center justify-between text-left hover:bg-slate-800/40 transition">
+          <div class="flex items-center gap-3">
+            <span class="text-2xl">🎯</span>
+            <div>
+              <h2 class="text-lg font-bold text-slate-200">Acelerar Liquidación</h2>
+              <p class="text-xs text-slate-400">Simula una aportación extra mensual</p>
+            </div>
+          </div>
+          <svg id="chev-estrategia" class="chevron w-5 h-5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+        </button>
+        
+        <div id="sec-estrategia" class="accordion-content border-t border-slate-800/80 bg-slate-950/40 p-5 space-y-4">
+          <div id="selector-metodo-box" class="grid grid-cols-2 gap-2.5 p-2 bg-slate-950/90 rounded-2xl border border-slate-800/80">
+            <button id="btn-nieve" onclick="setEstrategia('nieve')" class="py-3 text-sm font-black rounded-xl transition bg-emerald-500 text-slate-950 shadow-lg shadow-emerald-500/25">❄️ Bola de Nieve</button>
+            <button id="btn-avalancha" onclick="setEstrategia('avalancha')" class="py-3 text-sm font-bold rounded-xl transition bg-indigo-500/20 text-indigo-300 border border-indigo-500/35 hover:bg-indigo-500/30">🏔️ Avalancha</button>
+          </div>
+          <div>
+            <label class="block text-sm font-bold text-slate-300 mb-1.5">Aportación extra cada mes (<span class="simbolo-moneda">€</span>)</label>
+            <input type="text" inputmode="decimal" id="input-extra" value="0" onblur="formatearInputEnPantalla(this)" oninput="actualizarSimulacion()" class="w-full bg-slate-950/90 border border-slate-800 rounded-xl px-4 py-3 text-slate-100 text-lg font-bold focus:outline-none focus:border-emerald-500">
+          </div>
+        </div>
+      </section>
+
+      <!-- Formulario Inteligente (Guardar / Editar) -->
+      <section id="sec-card-formulario" class="glass-card rounded-2xl overflow-hidden">
+        <button onclick="toggleAccordion('sec-nueva-deuda', 'chev-nueva-deuda')" class="w-full p-4 flex items-center justify-between text-left hover:bg-slate-800/40 transition">
+          <div class="flex items-center gap-3">
+            <span class="text-2xl">➕</span>
+            <div>
+              <h2 class="text-lg font-bold text-slate-200" id="titulo-form">Añadir Nuevo Registro</h2>
+              <p class="text-xs text-slate-400" id="subtitulo-form">Registra una deuda o financiación</p>
+            </div>
+          </div>
+          <svg id="chev-nueva-deuda" class="chevron w-5 h-5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+        </button>
+
+        <div id="sec-nueva-deuda" class="accordion-content border-t border-slate-800/80 bg-slate-950/40 p-5">
+          <form id="form-deuda" onsubmit="guardarDeuda(event)" class="space-y-4">
+            <input type="hidden" id="edit-deuda-id" value="">
+
+            <div id="campo-categoria-form" class="hidden">
+              <label class="block text-xs font-bold text-slate-300 mb-1">Categoría</label>
+              <select id="deuda-categoria-select" onchange="cambiarCategoriaFormulario(this.value)" class="w-full bg-slate-950/90 border border-slate-800 rounded-xl px-3 py-3 text-base text-slate-100 font-bold focus:outline-none focus:border-teal-400">
+                <option value="creditos">💳 Crédito o Pago Aplazado</option>
+                <option value="prestamos">🚗 Préstamo Personal</option>
+                <option value="hipotecas">🏠 Hipoteca</option>
+              </select>
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-slate-300 mb-1">Nombre o concepto</label>
+              <input type="text" id="deuda-nombre" placeholder="Ej: Compra a plazos, Crédito tienda, Financiación" required class="w-full bg-slate-950/90 border border-slate-800 rounded-xl px-4 py-3 text-base text-slate-100 focus:outline-none focus:border-emerald-500">
+            </div>
+            
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-bold text-slate-300 mb-1">Monto inicial (<span class="simbolo-moneda">€</span>)</label>
+                <input type="text" inputmode="decimal" id="deuda-original" onblur="formatearInputEnPantalla(this)" oninput="validarFormularioEnVivo()" placeholder="150.000,00" required class="w-full bg-slate-950/90 border border-slate-800 rounded-xl px-3 py-3 text-base text-slate-100 focus:outline-none focus:border-emerald-500">
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-300 mb-1">Saldo pendiente (<span class="simbolo-moneda">€</span>)</label>
+                <input type="text" inputmode="decimal" id="deuda-saldo" onblur="formatearInputEnPantalla(this)" oninput="validarFormularioEnVivo()" placeholder="66.788,73" required class="w-full bg-slate-950/90 border border-slate-800 rounded-xl px-3 py-3 text-base text-slate-100 focus:outline-none focus:border-emerald-500">
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-bold text-slate-300 mb-1">Cuota mensual (<span class="simbolo-moneda">€</span>)</label>
+                <input type="text" inputmode="decimal" id="deuda-cuota" onblur="formatearInputEnPantalla(this)" oninput="validarFormularioEnVivo()" placeholder="640,39" required class="w-full bg-slate-950/90 border border-slate-800 rounded-xl px-3 py-3 text-base text-slate-100 focus:outline-none focus:border-emerald-500">
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-300 mb-1">Interés TAE % (Opcional)</label>
+                <input type="text" inputmode="decimal" id="deuda-tae" oninput="validarFormularioEnVivo()" placeholder="Ej: 2,65" class="w-full bg-slate-950/90 border border-slate-800 rounded-xl px-3 py-3 text-base text-slate-100 focus:outline-none focus:border-emerald-500">
+              </div>
+            </div>
+
+            <p class="text-[11px] text-slate-400 px-1">💡 Puedes escribir puntos o comas libremente (ej. <span class="text-slate-300 font-semibold">66.788,73</span> o <span class="text-slate-300 font-semibold">66788.73</span>); la app lo ajusta sola.</p>
+
+            <!-- Aviso de validación inteligente -->
+            <div id="alerta-validacion-form" class="hidden bg-amber-500/15 border border-amber-500/40 rounded-xl p-3 text-xs text-amber-200 leading-relaxed"></div>
+
+            <div>
+              <label class="block text-xs font-bold text-slate-300 mb-1">Fecha de inicio (Mes y Año)</label>
+              <input type="month" id="deuda-inicio" required class="w-full bg-slate-950/90 border border-slate-800 rounded-xl px-4 py-3 text-base text-slate-100 focus:outline-none focus:border-emerald-500">
+            </div>
+
+            <div id="campo-extra-hipoteca" class="hidden space-y-2 pt-2 border-t border-slate-800/80">
+              <label class="block text-xs text-purple-300 font-bold">¿Usaste parte de esta hipoteca para coche, muebles o reformas? (<span class="simbolo-moneda">€</span>)</label>
+              <input type="text" inputmode="decimal" id="deuda-sobrefinanciacion" onblur="formatearInputEnPantalla(this)" placeholder="Ej: 20.000,00" class="w-full bg-slate-950/90 border border-slate-800 rounded-xl px-4 py-3 text-base text-slate-100 focus:outline-none focus:border-purple-500">
+            </div>
+            
+            <div class="flex gap-2">
+              <button type="submit" id="btn-guardar-form" class="w-full bg-teal-400 hover:bg-teal-300 text-slate-950 font-black py-3.5 rounded-xl transition text-base shadow-lg">
+                Guardar en mi Lista
+              </button>
+              <button type="button" id="btn-cancelar-edit" onclick="cancelarEdicion()" class="hidden bg-slate-800 text-slate-300 font-bold px-4 rounded-xl text-sm">
+                Cancelar
+              </button>
+            </div>
+          </form>
+        </div>
+      </section>
+
+      <!-- Lista Dinámica -->
+      <section class="space-y-4">
+        <h3 class="text-base font-bold uppercase tracking-wider text-slate-400 px-1" id="titulo-seccion-lista">Todas tus Deudas Registradas</h3>
+        <div id="lista-deudas" class="space-y-4"></div>
+      </section>
+
+      <!-- Aviso Legal -->
+      <section class="glass-card bg-slate-950/80 rounded-2xl p-4 border border-slate-800 text-xs text-slate-400 leading-relaxed space-y-1">
+        <p class="font-bold text-slate-300 uppercase tracking-wider text-[11px]">⚠️ Aviso de Responsabilidad Legal</p>
+        <p>Esta aplicación es una herramienta personal de control visual y seguimiento. El cumplimiento de tus cuotas, plazos, intereses, penalizaciones o retrasos bancarios es responsabilidad única y exclusiva del usuario.</p>
+      </section>
+
+    </div>
+
+    <!-- VISTA: CALCULADORA FINANCIERA -->
+    <div id="vista-calculadora" class="hidden space-y-6">
+      <div class="flex items-center justify-between">
+        <h2 class="text-2xl font-black text-amber-400 flex items-center gap-2">🧮 Calculadora Financiera</h2>
+        <button onclick="cambiarSeccion('global')" class="text-xs bg-slate-800 px-3.5 py-2 rounded-xl border border-slate-700 text-slate-300 font-bold">Volver</button>
+      </div>
+
+      <div class="glass-card rounded-2xl p-5 space-y-4">
+        <h3 class="text-lg font-bold text-slate-100 flex items-center gap-2">🔍 Interés Real y Sobreprecio</h3>
+        <p class="text-xs text-slate-400">Calcula cuánto terminarás pagando en total al banco por tu préstamo o compra.</p>
+        <div class="grid grid-cols-2 gap-3 text-xs">
+          <div>
+            <label class="block text-slate-400 mb-1">Monto Prestado (<span class="simbolo-moneda">€</span>)</label>
+            <input type="text" inputmode="decimal" id="calc1-prestado" onblur="formatearInputEnPantalla(this)" placeholder="10.000" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 text-slate-100 text-sm">
+          </div>
+          <div>
+            <label class="block text-slate-400 mb-1">Cuota Mensual (<span class="simbolo-moneda">€</span>)</label>
+            <input type="text" inputmode="decimal" id="calc1-cuota" onblur="formatearInputEnPantalla(this)" placeholder="220" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 text-slate-100 text-sm">
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Plazo total (Meses)</label>
+          <input type="number" id="calc1-meses" placeholder="60" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 text-slate-100 text-sm">
+        </div>
+        <button onclick="calcularInteresReal()" class="w-full bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold py-3 rounded-xl text-sm transition">Calcular Sobreprecio</button>
+        <div id="res-calc-interes" class="hidden bg-slate-950/80 p-4 rounded-xl border border-slate-800 text-sm leading-relaxed space-y-1"></div>
+      </div>
+
+      <div class="glass-card rounded-2xl p-5 space-y-4">
+        <h3 class="text-lg font-bold text-slate-100 flex items-center gap-2">⚡ Simulador de Pago Extra</h3>
+        <p class="text-xs text-slate-400">Descubre cuántos meses de deuda te quitas si aportas un dinero extra hoy.</p>
+        <div class="grid grid-cols-2 gap-3 text-xs">
+          <div>
+            <label class="block text-slate-400 mb-1">Deuda Pendiente (<span class="simbolo-moneda">€</span>)</label>
+            <input type="text" inputmode="decimal" id="calc-deuda" onblur="formatearInputEnPantalla(this)" placeholder="5.000" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 text-slate-100 text-sm">
+          </div>
+          <div>
+            <label class="block text-slate-400 mb-1">Cuota Actual (<span class="simbolo-moneda">€</span>)</label>
+            <input type="text" inputmode="decimal" id="calc-cuota" onblur="formatearInputEnPantalla(this)" placeholder="150" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 text-slate-100 text-sm">
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Pago Extra que quieres aportar hoy (<span class="simbolo-moneda">€</span>)</label>
+          <input type="text" inputmode="decimal" id="calc-extra" onblur="formatearInputEnPantalla(this)" placeholder="500" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 text-slate-100 text-sm">
+        </div>
+        <button onclick="calcularSimulacionExtra()" class="w-full bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold py-3 rounded-xl text-sm transition">Calcular Ahorro</button>
+        <div id="res-calc-extra" class="hidden bg-slate-950/80 p-4 rounded-xl border border-slate-800 text-sm text-amber-300"></div>
+      </div>
+
+      <div class="glass-card rounded-2xl p-5 space-y-4">
+        <h3 class="text-lg font-bold text-slate-100 flex items-center gap-2">📊 Límite de Endeudamiento Seguro</h3>
+        <p class="text-xs text-slate-400">Comprueba si puedes permitirte pedir un nuevo préstamo sin riesgo financiero.</p>
+        <div class="grid grid-cols-2 gap-3 text-xs">
+          <div>
+            <label class="block text-slate-400 mb-1">Ingreso Neto Mensual (<span class="simbolo-moneda">€</span>)</label>
+            <input type="text" inputmode="decimal" id="calc-ingresos" onblur="formatearInputEnPantalla(this)" placeholder="1.800" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 text-slate-100 text-sm">
+          </div>
+          <div>
+            <label class="block text-slate-400 mb-1">Total Cuotas Actuales (<span class="simbolo-moneda">€</span>)</label>
+            <input type="text" inputmode="decimal" id="calc-gastos" onblur="formatearInputEnPantalla(this)" placeholder="400" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 text-slate-100 text-sm">
+          </div>
+        </div>
+        <button onclick="calcularCapacidadRiesgo()" class="w-full bg-blue-500 hover:bg-blue-400 text-slate-950 font-bold py-3 rounded-xl text-sm transition">Evaluar mi Riesgo</button>
+        <div id="res-calc-riesgo" class="hidden bg-slate-950/80 p-4 rounded-xl border border-slate-800 text-sm"></div>
+      </div>
+    </div>
+
+    <!-- VISTA: AJUSTES GLOBALES -->
+    <div id="vista-ajustes" class="hidden space-y-6">
+      <div class="flex items-center justify-between">
+        <h2 class="text-2xl font-black text-slate-100 flex items-center gap-2">⚙️ Ajustes y Sincronización</h2>
+        <button onclick="cambiarSeccion('global')" class="text-xs bg-slate-800 px-3.5 py-2 rounded-xl border border-slate-700 text-slate-300 font-bold">Volver</button>
+      </div>
+
+      <!-- Código Personal de Sincronización en la Nube -->
+      <div class="glass-card rounded-2xl p-5 space-y-3.5 border border-emerald-500/25">
+        <div class="flex items-center justify-between">
+          <h3 class="text-base font-bold text-emerald-400">☁️ Código Personal de Nube</h3>
+          <span class="text-[10px] bg-emerald-500/15 text-emerald-300 px-2 py-0.5 rounded-full font-bold">Recuperación Total</span>
+        </div>
+        <p class="text-xs text-slate-300 leading-relaxed">
+          Guarda este código en un lugar seguro. Si borras la caché del móvil o instalas la app en otro dispositivo, introduce tu código y pulsa <strong>Recuperar de la Nube</strong>.
+        </p>
+        <div class="flex gap-2">
+          <input type="text" id="input-sync-code" placeholder="Ej: hogar-2026" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm font-bold text-emerald-300 tracking-wide focus:outline-none focus:border-emerald-400">
+          <button onclick="copiarCodigoSync()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 px-3.5 rounded-xl text-xs font-bold shrink-0" title="Copiar código">
+            📋 Copiar
+          </button>
+        </div>
+        <div class="grid grid-cols-2 gap-2.5 pt-1">
+          <button onclick="guardarCodigoYSincronizar()" class="bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black py-3 rounded-xl text-xs transition">
+            ⬆️ Guardar en Nube
+          </button>
+          <button onclick="recuperarDesdeNubeConCodigo()" class="bg-blue-500/20 hover:bg-blue-500/30 text-blue-300 border border-blue-500/40 font-bold py-3 rounded-xl text-xs transition">
+            ⬇️ Recuperar de Nube
+          </button>
+        </div>
+      </div>
+
+      <!-- Divisa -->
+      <div class="glass-card rounded-2xl p-5 space-y-3">
+        <h3 class="text-base font-bold text-slate-200">💱 Divisa y Moneda Local</h3>
+        <p class="text-xs text-slate-400">Selecciona el símbolo de tu país para personalizar toda la aplicación.</p>
+        <select id="select-moneda" onchange="guardarMoneda(this.value)" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-3 text-base text-slate-100 font-bold">
+          <option value="€">EUR (€) - Euro</option>
+          <option value="$">USD ($) - Dólar</option>
+          <option value="£">GBP (£) - Libra Esterlina</option>
+          <option value="MXN $">MXN ($) - Peso Mexicano</option>
+          <option value="COP $">COP ($) - Peso Colombiano</option>
+          <option value="CLP $">CLP ($) - Peso Chileno</option>
+        </select>
+      </div>
+
+      <!-- Copia JSON -->
+      <div class="glass-card rounded-2xl p-5 space-y-3">
+        <h3 class="text-base font-bold text-slate-200">📁 Copia de Seguridad Archivo (JSON)</h3>
+        <p class="text-xs text-slate-400">Exporta o importa un archivo físico de respaldo en tu dispositivo.</p>
+        <div class="grid grid-cols-2 gap-3 pt-1">
+          <button onclick="exportarBackupJSON()" class="bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 font-bold py-3 rounded-xl text-xs transition hover:bg-emerald-500/20">
+            📥 Exportar Archivo
+          </button>
+          <button onclick="document.getElementById('input-import-json').click()" class="bg-blue-500/10 text-blue-400 border border-blue-500/30 font-bold py-3 rounded-xl text-xs transition hover:bg-blue-500/20">
+            📤 Importar Archivo
+          </button>
+          <input type="file" id="input-import-json" onchange="importarBackupJSON(event)" accept=".json" class="hidden">
+        </div>
+      </div>
+
+      <!-- Mantenimiento y Privacidad -->
+      <div class="glass-card rounded-2xl p-5 space-y-3">
+        <h3 class="text-base font-bold text-rose-400">🛠️ Mantenimiento y Privacidad</h3>
+        <p class="text-xs text-slate-400 leading-relaxed">
+          Tus datos financieros se almacenan en IndexedDB y se sincronizan bajo tu código privado en Firebase.
+        </p>
+        <div class="grid grid-cols-2 gap-2.5 pt-1">
+          <button onclick="abrirTutorial()" class="bg-slate-800 hover:bg-slate-700 text-emerald-400 border border-slate-700 font-bold py-3 rounded-xl text-xs transition">
+            📖 Ver Tutorial
+          </button>
+          <button onclick="confirmarBorradoFabrica()" class="bg-rose-500/10 text-rose-400 border border-rose-500/30 font-bold py-3 rounded-xl text-xs transition hover:bg-rose-500/20">
+            🗑️ Borrar Todo
+          </button>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- Pie de página con Sello Oficial medbasha -->
+  <footer class="py-6 text-center border-t border-slate-800/50 mt-10">
+    <div class="inline-flex items-center gap-2 opacity-60 hover:opacity-100 transition duration-300">
+      <div class="w-4 h-4 bg-slate-400 text-slate-950 font-black text-[8px] flex items-center justify-center hexagon">MB</div>
+      <span class="text-xs text-slate-400 tracking-wider font-semibold lowercase">medbasha</span>
+    </div>
+  </footer>
+
+  <!-- Notificación Flotante Interna (Toast) -->
+  <div id="toast-notificacion" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 hidden max-w-xs w-[90%] glass-card border border-emerald-500/40 bg-slate-900/95 text-slate-100 px-4 py-3 rounded-2xl shadow-2xl text-xs sm:text-sm font-bold text-center transition-all duration-300"></div>
+
+  <!-- Modal Interno de Confirmación -->
+  <div id="modal-confirmacion" class="fixed inset-0 bg-slate-950/80 backdrop-blur-md z-50 flex items-center justify-center p-4 hidden">
+    <div class="glass-card rounded-3xl p-6 max-w-sm w-full shadow-2xl space-y-4 border border-slate-700/60">
+      <h3 id="modal-conf-titulo" class="text-lg font-black text-slate-100">Confirmar Acción</h3>
+      <p id="modal-conf-mensaje" class="text-xs sm:text-sm text-slate-300 leading-relaxed"></p>
+      <div class="grid grid-cols-2 gap-3 pt-2">
+        <button onclick="cerrarModalConfirmacion()" class="bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold py-3 rounded-xl text-sm transition">
+          Cancelar
+        </button>
+        <button id="btn-modal-conf-aceptar" class="bg-rose-500 hover:bg-rose-400 text-slate-950 font-black py-3 rounded-xl text-sm transition">
+          Confirmar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Interno de Pago Extra -->
+  <div id="modal-pago-extra" class="fixed inset-0 bg-slate-950/80 backdrop-blur-md z-50 flex items-center justify-center p-4 hidden">
+    <div class="glass-card rounded-3xl p-6 max-w-sm w-full shadow-2xl space-y-4 border border-emerald-500/30">
+      <div class="flex items-center gap-2.5">
+        <span class="text-2xl">⚡</span>
+        <h3 class="text-lg font-black text-slate-100">Registrar Pago Extra</h3>
+      </div>
+      <p id="modal-extra-desc" class="text-xs text-slate-300 leading-relaxed">Introduce el importe que vas a amortizar hoy para reducir directamente el capital pendiente.</p>
+      <div>
+        <label class="block text-xs font-bold text-emerald-400 mb-1">Importe a amortizar (<span class="simbolo-moneda">€</span>)</label>
+        <input type="text" inputmode="decimal" id="input-modal-extra-monto" onblur="formatearInputEnPantalla(this)" placeholder="Ej: 250,00" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-4 py-3 text-base font-bold text-slate-100 focus:outline-none focus:border-emerald-400">
+      </div>
+      <div class="grid grid-cols-2 gap-3 pt-1">
+        <button onclick="cerrarModalPagoExtra()" class="bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold py-3 rounded-xl text-sm transition">
+          Cancelar
+        </button>
+        <button onclick="confirmarPagoExtraModal()" class="bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black py-3 rounded-xl text-sm transition">
+          Aplicar Pago
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Tutorial de Bienvenida -->
+  <div id="modal-tutorial" class="fixed inset-0 bg-slate-950/80 backdrop-blur-md z-50 flex items-center justify-center p-4 hidden">
+    <div class="glass-card rounded-3xl p-6 max-w-sm w-full shadow-2xl space-y-5 border border-slate-700/60">
+      <div class="text-center space-y-2">
+        <div class="w-14 h-14 rounded-2xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center font-bold text-3xl mx-auto shadow-inner">⚡</div>
+        <h3 class="text-xl font-black text-slate-100">¡Bienvenido a Deuda Cero v2.1.1!</h3>
+        <p class="text-xs text-slate-400 leading-relaxed">
+          Tu organizador personal para conocer el coste real de tus créditos, préstamos e hipotecas y liquidarlos paso a paso.
+        </p>
+      </div>
+      <div class="space-y-2.5 text-xs text-slate-300 bg-slate-950/60 p-4 rounded-2xl border border-slate-800/80">
+        <p>💰 <strong>Coste Real Transparente:</strong> Visualiza el capital amortizado, los intereses abonados y el coste total final de cada operación.</p>
+        <p>🔢 <strong>Lectura Inteligente de Cifras:</strong> Escribe puntos o comas libremente (ej. 66.788,73); la app ajusta los decimales automáticamente.</p>
+        <p>☁️ <strong>Código Personal en la Nube:</strong> Guarda tu código en Ajustes ⚙️ para recuperar tus datos en cualquier dispositivo.</p>
+        <p>📅 <strong>Descuento Automático Mensual:</strong> La app actualiza tus cuotas automáticamente cada mes.</p>
+      </div>
+      <button onclick="cerrarTutorial()" class="w-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black py-3.5 rounded-2xl transition text-base shadow-xl shadow-emerald-500/20">
+        ¡Entendido!
+      </button>
+    </div>
+  </div>
+
+  <!-- Lógica JavaScript Integrada Completa v2.1.1 -->
+  <script>
+    const firebaseConfig = {
+      apiKey: "AIzaSyBzRhhVEc1A3dAj4s7rDb7oRv91LOwPTDQ",
+      authDomain: "deuda-cero-d142e.firebaseapp.com",
+      projectId: "deuda-cero-d142e",
+      storageBucket: "deuda-cero-d142e.firebasestorage.app",
+      messagingSenderId: "963869280192",
+      appId: "1:963869280192:web:7e6916ae8149333d046a25"
+    };
+
+    firebase.initializeApp(firebaseConfig);
+    const auth = firebase.auth();
+    const fsDB = firebase.firestore();
+
+    let authReady = false;
+    let db;
+    let estrategia = 'nieve';
+    let seccionActual = 'global';
+    let monedaActual = '€';
+    let syncCodeActual = '';
+    let deudaIdPagoExtraActivo = null;
+    let accionConfirmacionPendiente = null;
+    let toastTimeout = null;
+
+    const DB_NAME = 'DeudaCeroDB_v211';
+    const DB_VERSION = 1;
+
+    document.addEventListener('DOMContentLoaded', () => {
+      solicitarPersistencia();
+      initDB();
+    });
+
+    async function solicitarPersistencia() {
+      if (navigator.storage && navigator.storage.persist) {
+        try {
+          await navigator.storage.persist();
+        } catch (e) {}
+      }
+    }
+
+    // Lector inteligente de números europeos e internacionales (ej. "66.788.73", "66.788,73", "66788.73")
+    function parsearNumeroEuropeo(valor) {
+      if (typeof valor === 'number') return valor;
+      if (!valor) return NaN;
+      let str = String(valor).trim().replace(/\s+/g, '').replace(/[€$£]/g, '');
+      if (!str) return NaN;
+
+      const tieneComa = str.includes(',');
+      const tienePunto = str.includes('.');
+
+      if (tieneComa && tienePunto) {
+        const ultimaComa = str.lastIndexOf(',');
+        const ultimoPunto = str.lastIndexOf('.');
+        if (ultimaComa > ultimoPunto) {
+          str = str.replace(/\./g, '').replace(',', '.');
+        } else {
+          str = str.replace(/,/g, '');
+        }
+      } else if (tieneComa) {
+        const partes = str.split(',');
+        if (partes.length > 2) {
+          const dec = partes.pop();
+          str = partes.join('') + '.' + dec;
+        } else if (partes[1] && partes[1].length === 3 && parseInt(partes[0], 10) > 0) {
+          str = partes.join('');
+        } else {
+          str = str.replace(',', '.');
+        }
+      } else if (tienePunto) {
+        const partes = str.split('.');
+        if (partes.length > 2) {
+          const dec = partes.pop();
+          str = partes.join('') + '.' + dec;
+        } else if (partes[1] && partes[1].length === 3 && parseInt(partes[0], 10) > 0) {
+          str = partes.join('');
+        }
+      }
+
+      const num = parseFloat(str);
+      return isNaN(num) ? NaN : num;
+    }
+
+    function formatearMoneda(num) {
+      const val = isNaN(num) ? 0 : num;
+      return val.toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    function formatearInputEnPantalla(inputEl) {
+      if (!inputEl || !inputEl.value.trim()) return;
+      const num = parsearNumeroEuropeo(inputEl.value);
+      if (!isNaN(num)) {
+        inputEl.value = formatearMoneda(num);
+      }
+    }
+
+    function mostrarToast(mensaje, tipo = 'ok') {
+      const toast = document.getElementById('toast-notificacion');
+      if (!toast) return;
+      toast.textContent = mensaje;
+      if (tipo === 'error') {
+        toast.className = 'fixed bottom-6 left-1/2 -translate-x-1/2 z-50 max-w-xs w-[90%] glass-card border border-rose-500/50 bg-slate-900/95 text-rose-200 px-4 py-3 rounded-2xl shadow-2xl text-xs sm:text-sm font-bold text-center';
+      } else if (tipo === 'warn') {
+        toast.className = 'fixed bottom-6 left-1/2 -translate-x-1/2 z-50 max-w-xs w-[90%] glass-card border border-amber-500/50 bg-slate-900/95 text-amber-200 px-4 py-3 rounded-2xl shadow-2xl text-xs sm:text-sm font-bold text-center';
+      } else {
+        toast.className = 'fixed bottom-6 left-1/2 -translate-x-1/2 z-50 max-w-xs w-[90%] glass-card border border-emerald-500/50 bg-slate-900/95 text-emerald-200 px-4 py-3 rounded-2xl shadow-2xl text-xs sm:text-sm font-bold text-center';
+      }
+      toast.classList.remove('hidden');
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        toast.classList.add('hidden');
+      }, 3200);
+    }
+
+    function abrirModalConfirmacion(titulo, mensaje, callbackAceptar) {
+      document.getElementById('modal-conf-titulo').textContent = titulo;
+      document.getElementById('modal-conf-mensaje').textContent = mensaje;
+      accionConfirmacionPendiente = callbackAceptar;
+      document.getElementById('btn-modal-conf-aceptar').onclick = () => {
+        cerrarModalConfirmacion();
+        if (typeof accionConfirmacionPendiente === 'function') accionConfirmacionPendiente();
+      };
+      document.getElementById('modal-confirmacion').classList.remove('hidden');
+    }
+
+    function cerrarModalConfirmacion() {
+      document.getElementById('modal-confirmacion').classList.add('hidden');
+    }
+
+    function actualizarBadgeCloud(estado) {
+      const badge = document.getElementById('badge-cloud-status');
+      if (!badge) return;
+      if (estado === 'ok') {
+        badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> Nube Protegida`;
+        badge.className = 'text-[10px] text-emerald-400 flex items-center gap-1 font-semibold';
+      } else if (estado === 'sync') {
+        badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-400 animate-ping"></span> Sincronizando...`;
+        badge.className = 'text-[10px] text-amber-400 flex items-center gap-1 font-semibold';
+      } else {
+        badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-slate-500"></span> Modo Local`;
+        badge.className = 'text-[10px] text-slate-400 flex items-center gap-1 font-semibold';
+      }
+    }
+
+    function guardarConfigDB(clave, valor) {
+      return new Promise((resolve) => {
+        if (!db) return resolve();
+        const tx = db.transaction(['config'], 'readwrite');
+        tx.objectStore('config').put({ clave, valor });
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => resolve();
+      });
+    }
+
+    function leerConfigDB(clave) {
+      return new Promise((resolve) => {
+        if (!db) return resolve(null);
+        const tx = db.transaction(['config'], 'readonly');
+        const req = tx.objectStore('config').get(clave);
+        req.onsuccess = () => resolve(req.result ? req.result.valor : null);
+        req.onerror = () => resolve(null);
+      });
+    }
+
+    function generarCodigoSyncAleatorio() {
+      const num = Math.floor(100000 + Math.random() * 900000);
+      return `dc-${num}`;
+    }
+
+    function initDB() {
+      const request = indexedDB.open(DB_NAME, DB_VERSION);
+
+      request.onupgradeneeded = (e) => {
+        db = e.target.result;
+        if (!db.objectStoreNames.contains('deudas')) {
+          db.createObjectStore('deudas', { keyPath: 'id', autoIncrement: true });
+        }
+        if (!db.objectStoreNames.contains('config')) {
+          db.createObjectStore('config', { keyPath: 'clave' });
+        }
+      };
+
+      request.onsuccess = async (e) => {
+        db = e.target.result;
+
+        const tutorialVisto = await leerConfigDB('tutorial_visto_v211');
+        if (!tutorialVisto) {
+          document.getElementById('modal-tutorial').classList.remove('hidden');
+        }
+
+        const monedaGuardada = (await leerConfigDB('moneda')) || '€';
+        aplicarMonedaUI(monedaGuardada);
+
+        let codeGuardado = await leerConfigDB('sync_code');
+        if (!codeGuardado) {
+          codeGuardado = generarCodigoSyncAleatorio();
+          await guardarConfigDB('sync_code', codeGuardado);
+        }
+        syncCodeActual = codeGuardado;
+        document.getElementById('input-sync-code').value = syncCodeActual;
+
+        await verificarDescuentoMensualAuto();
+        conectarFirebaseYSincronizar();
+      };
+
+      request.onerror = (e) => console.error('Error IndexedDB:', e);
+    }
+
+    function conectarFirebaseYSincronizar() {
+      actualizarBadgeCloud('sync');
+      auth.signInAnonymously()
+        .then(() => {
+          authReady = true;
+          sincronizarDesdeNubeSiLocalVacio();
+        })
+        .catch((err) => {
+          console.warn('Modo offline / sin conexión a Firebase:', err);
+          authReady = false;
+          actualizarBadgeCloud('local');
+          cambiarSeccion('global');
+        });
+    }
+
+    async function sincronizarDesdeNubeSiLocalVacio() {
+      if (!authReady || !syncCodeActual) {
+        cambiarSeccion('global');
+        actualizarBadgeCloud('local');
+        return;
+      }
+
+      try {
+        const tx = db.transaction(['deudas'], 'readonly');
+        const req = tx.objectStore('deudas').getAll();
+
+        req.onsuccess = async () => {
+          const locales = req.result || [];
+          if (locales.length === 0) {
+            const docSnap = await fsDB.collection('deudacero_registros').doc(syncCodeActual).get();
+            if (docSnap.exists && Array.isArray(docSnap.data().deudas) && docSnap.data().deudas.length > 0) {
+              const datosNube = docSnap.data().deudas;
+              const txW = db.transaction(['deudas'], 'readwrite');
+              const storeW = txW.objectStore('deudas');
+              datosNube.forEach(item => {
+                delete item.id;
+                storeW.add(item);
+              });
+              txW.oncomplete = () => {
+                mostrarToast('☁️ Datos restaurados desde tu copia en la nube');
+                cambiarSeccion('global');
+                actualizarBadgeCloud('ok');
+              };
+              return;
+            }
+          }
+          cambiarSeccion('global');
+          actualizarBadgeCloud('ok');
+        };
+      } catch (err) {
+        console.warn('Error leyendo Firestore:', err);
+        cambiarSeccion('global');
+        actualizarBadgeCloud('local');
+      }
+    }
+
+    async function guardarEnNubeGlobal(mostrarAviso = false) {
+      if (!db || !authReady || !syncCodeActual) return;
+      actualizarBadgeCloud('sync');
+      try {
+        const tx = db.transaction(['deudas'], 'readonly');
+        const req = tx.objectStore('deudas').getAll();
+
+        req.onsuccess = async () => {
+          const deudas = req.result || [];
+          await fsDB.collection('deudacero_registros').doc(syncCodeActual).set({
+            syncCode: syncCodeActual,
+            moneda: monedaActual,
+            actualizadoEn: new Date().toISOString(),
+            deudas: deudas
+          });
+          actualizarBadgeCloud('ok');
+          if (mostrarAviso) mostrarToast('☁️ Copia guardada en la nube con éxito');
+        };
+      } catch (e) {
+        console.error('Error guardando en Firestore:', e);
+        actualizarBadgeCloud('local');
+        if (mostrarAviso) mostrarToast('No se pudo conectar con la nube ahora', 'error');
+      }
+    }
+
+    async function guardarCodigoYSincronizar() {
+      const nuevoCode = document.getElementById('input-sync-code').value.trim().toLowerCase().replace(/[^a-z0-9-_]/g, '');
+      if (!nuevoCode || nuevoCode.length < 4) {
+        mostrarToast('Introduce un código de al menos 4 caracteres', 'warn');
+        return;
+      }
+      syncCodeActual = nuevoCode;
+      document.getElementById('input-sync-code').value = syncCodeActual;
+      await guardarConfigDB('sync_code', syncCodeActual);
+      guardarEnNubeGlobal(true);
+    }
+
+    async function recuperarDesdeNubeConCodigo() {
+      const codeInput = document.getElementById('input-sync-code').value.trim().toLowerCase().replace(/[^a-z0-9-_]/g, '');
+      if (!codeInput || codeInput.length < 4) {
+        mostrarToast('Escribe tu código personal para recuperar datos', 'warn');
+        return;
+      }
+
+      if (!authReady) {
+        mostrarToast('Sin conexión a internet para consultar la nube', 'error');
+        return;
+      }
+
+      actualizarBadgeCloud('sync');
+      try {
+        const docSnap = await fsDB.collection('deudacero_registros').doc(codeInput).get();
+        if (!docSnap.exists || !Array.isArray(docSnap.data().deudas)) {
+          actualizarBadgeCloud('ok');
+          mostrarToast('No se encontró ninguna copia con ese código', 'warn');
+          return;
+        }
+
+        const dataNube = docSnap.data();
+        syncCodeActual = codeInput;
+        await guardarConfigDB('sync_code', syncCodeActual);
+        if (dataNube.moneda) {
+          await guardarMoneda(dataNube.moneda, false);
+        }
+
+        const tx = db.transaction(['deudas'], 'readwrite');
+        const store = tx.objectStore('deudas');
+        store.clear();
+        dataNube.deudas.forEach(item => {
+          delete item.id;
+          store.add(item);
+        });
+
+        tx.oncomplete = () => {
+          actualizarBadgeCloud('ok');
+          mostrarToast(`☁️ ¡${dataNube.deudas.length} registros recuperados de la nube!`);
+          cambiarSeccion('global');
+        };
+      } catch (e) {
+        actualizarBadgeCloud('local');
+        mostrarToast('Error al recuperar los datos de la nube', 'error');
+      }
+    }
+
+    function copiarCodigoSync() {
+      const val = document.getElementById('input-sync-code').value;
+      if (navigator.clipboard && val) {
+        navigator.clipboard.writeText(val);
+        mostrarToast('📋 Código copiado al portapapeles');
+      }
+    }
+
+    async function cerrarTutorial() {
+      await guardarConfigDB('tutorial_visto_v211', true);
+      document.getElementById('modal-tutorial').classList.add('hidden');
+    }
+
+    function abrirTutorial() {
+      document.getElementById('modal-tutorial').classList.remove('hidden');
+    }
+
+    function aplicarMonedaUI(m) {
+      monedaActual = m;
+      const sel = document.getElementById('select-moneda');
+      if (sel) sel.value = m;
+      document.querySelectorAll('.simbolo-moneda').forEach(el => {
+        el.textContent = m;
+      });
+    }
+
+    async function guardarMoneda(m, recargar = true) {
+      aplicarMonedaUI(m);
+      await guardarConfigDB('moneda', m);
+      if (recargar) {
+        cargarDeudas();
+        guardarEnNubeGlobal();
+      }
+    }
+
+    async function verificarDescuentoMensualAuto() {
+      const now = new Date();
+      const curYear = now.getFullYear();
+      const curMonth = now.getMonth() + 1;
+      const mesActualKey = `${curYear}-${String(curMonth).padStart(2, '0')}`;
+      const ultimoMesProcesado = await leerConfigDB('ultimo_mes_procesado');
+
+      if (!ultimoMesProcesado) {
+        await guardarConfigDB('ultimo_mes_procesado', mesActualKey);
+        return;
+      }
+
+      if (ultimoMesProcesado !== mesActualKey) {
+        const [lastY, lastM] = ultimoMesProcesado.split('-').map(Number);
+        const diffMeses = (curYear - lastY) * 12 + (curMonth - lastM);
+        if (diffMeses > 0) {
+          procesarAmortizacionMultiMes(diffMeses, mesActualKey);
+        } else {
+          await guardarConfigDB('ultimo_mes_procesado', mesActualKey);
+        }
+      }
+    }
+
+    function procesarAmortizacionMultiMes(numMeses, mesKey) {
+      if (!db) return;
+      const tx = db.transaction(['deudas'], 'readwrite');
+      const store = tx.objectStore('deudas');
+      const req = store.getAll();
+
+      req.onsuccess = () => {
+        const deudas = req.result || [];
+        let huboCambios = false;
+
+        deudas.forEach(item => {
+          if (item.saldo > 0) {
+            const tasaMensual = (item.tae / 100) / 12;
+            for (let i = 0; i < numMeses; i++) {
+              if (item.saldo <= 0) break;
+              const interesMes = item.saldo * tasaMensual;
+              const amortizacionCapital = Math.max(0, item.cuota - interesMes);
+              item.saldo = Math.max(0, item.saldo - amortizacionCapital);
+            }
+            store.put(item);
+            huboCambios = true;
+          }
+        });
+
+        tx.oncomplete = async () => {
+          await guardarConfigDB('ultimo_mes_procesado', mesKey);
+          if (huboCambios) {
+            document.getElementById('txt-notif-mes').textContent = numMeses === 1
+              ? '¡Nuevo mes detectado!'
+              : `¡${numMeses} meses transcurridos detectados!`;
+            document.getElementById('sub-notif-mes').textContent = numMeses === 1
+              ? 'Se ha descontado 1 cuota mensual de tus registros activos.'
+              : `Se han descontado ${numMeses} cuotas mensuales automáticamente.`;
+            document.getElementById('banner-notif-mes').classList.remove('hidden');
+            cargarDeudas();
+            guardarEnNubeGlobal();
+          }
+        };
+      };
+    }
+
+    function cerrarNotifMes() {
+      document.getElementById('banner-notif-mes').classList.add('hidden');
+    }
+
+    function cambiarCategoriaFormulario(cat) {
+      const campoExtraHipo = document.getElementById('campo-extra-hipoteca');
+      if (cat === 'hipotecas') {
+        campoExtraHipo.classList.remove('hidden');
+      } else {
+        campoExtraHipo.classList.add('hidden');
+      }
+    }
+
+    function cambiarSeccion(seccion) {
+      seccionActual = seccion;
+
+      const navDeudas = document.getElementById('nav-deudas');
+      const vistaDeudas = document.getElementById('vista-deudas');
+      const vistaCalc = document.getElementById('vista-calculadora');
+      const vistaAjustes = document.getElementById('vista-ajustes');
+
+      if (seccion === 'calculadora') {
+        navDeudas.classList.add('hidden');
+        vistaDeudas.classList.add('hidden');
+        vistaCalc.classList.remove('hidden');
+        vistaAjustes.classList.add('hidden');
+        return;
+      }
+
+      if (seccion === 'ajustes') {
+        navDeudas.classList.add('hidden');
+        vistaDeudas.classList.add('hidden');
+        vistaCalc.classList.add('hidden');
+        vistaAjustes.classList.remove('hidden');
+        return;
+      }
+
+      navDeudas.classList.remove('hidden');
+      vistaDeudas.classList.remove('hidden');
+      vistaCalc.classList.add('hidden');
+      vistaAjustes.classList.add('hidden');
+
+      const tabs = ['global', 'creditos', 'prestamos', 'hipotecas'];
+      tabs.forEach(t => {
+        const btn = document.getElementById(`tab-${t}`);
+        if (t === seccion) {
+          if (t === 'global') btn.className = 'py-3 text-xs sm:text-sm font-bold rounded-xl transition bg-teal-400 text-slate-950 shadow-lg';
+          if (t === 'creditos') btn.className = 'py-3 text-xs sm:text-sm font-bold rounded-xl transition bg-emerald-500 text-slate-950 shadow-lg';
+          if (t === 'prestamos') btn.className = 'py-3 text-xs sm:text-sm font-bold rounded-xl transition bg-blue-500 text-slate-950 shadow-lg';
+          if (t === 'hipotecas') btn.className = 'py-3 text-xs sm:text-sm font-bold rounded-xl transition bg-purple-500 text-slate-950 shadow-lg';
+        } else {
+          btn.className = 'py-3 text-xs sm:text-sm font-bold rounded-xl transition text-slate-400 hover:text-slate-200';
+        }
+      });
+
+      const panelResumen = document.getElementById('panel-resumen-main');
+      const campoExtraHipo = document.getElementById('campo-extra-hipoteca');
+      const campoCatForm = document.getElementById('campo-categoria-form');
+      const selectorMetodoBox = document.getElementById('selector-metodo-box');
+      const btnGuardar = document.getElementById('btn-guardar-form');
+      const inputNombre = document.getElementById('deuda-nombre');
+
+      if (seccion === 'global') {
+        panelResumen.className = 'glass-card glass-card-global rounded-3xl p-6 space-y-5 transition-all duration-300';
+        document.getElementById('lbl-total-deuda').textContent = 'Deuda Total Consolidada';
+        document.getElementById('titulo-guia').textContent = 'Visión Global de tu Libertad';
+        document.getElementById('contenido-guia-dinamico').innerHTML = `
+          <p><strong class="text-teal-300">Todo tu panorama en un vistazo.</strong> Aquí ves la suma de tus créditos, préstamos e hipotecas, el capital amortizado, el coste total estimado y la fecha exacta en que quedarás 100% libre.</p>
+        `;
+        document.getElementById('titulo-form').textContent = 'Añadir Nuevo Registro';
+        document.getElementById('titulo-seccion-lista').textContent = 'Todas tus Deudas Registradas';
+        inputNombre.placeholder = 'Ej: Compra a plazos, Coche o Hipoteca Casa';
+        btnGuardar.className = 'w-full bg-teal-400 hover:bg-teal-300 text-slate-950 font-black py-3.5 rounded-xl transition text-base shadow-lg';
+        campoCatForm.classList.remove('hidden');
+        cambiarCategoriaFormulario(document.getElementById('deuda-categoria-select').value);
+        selectorMetodoBox.classList.remove('hidden');
+      } else if (seccion === 'creditos') {
+        panelResumen.className = 'glass-card glass-card-creditos rounded-3xl p-6 space-y-5 transition-all duration-300';
+        document.getElementById('lbl-total-deuda').textContent = 'Pendiente en Créditos';
+        document.getElementById('titulo-guia').textContent = '¿Cómo librarte de Créditos y Plazos?';
+        document.getElementById('contenido-guia-dinamico').innerHTML = `
+          <p><strong class="text-emerald-400">Los créditos rápidos y pagos aplazados suelen tener altos intereses.</strong> Despliega cada registro para ver cuánto terminas pagando en total frente al importe inicial.</p>
+        `;
+        document.getElementById('titulo-form').textContent = 'Añadir Crédito o Financiación';
+        document.getElementById('titulo-seccion-lista').textContent = 'Tus Créditos y Financiaciones';
+        inputNombre.placeholder = 'Ej: Compra a plazos, Crédito tienda, Financiación';
+        btnGuardar.className = 'w-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black py-3.5 rounded-xl transition text-base shadow-lg shadow-emerald-500/20';
+        campoCatForm.classList.add('hidden');
+        campoExtraHipo.classList.add('hidden');
+        selectorMetodoBox.classList.remove('hidden');
+      } else if (seccion === 'prestamos') {
+        panelResumen.className = 'glass-card glass-card-prestamos rounded-3xl p-6 space-y-5 transition-all duration-300';
+        document.getElementById('lbl-total-deuda').textContent = 'Pendiente en Préstamos';
+        document.getElementById('titulo-guia').textContent = '¿Cómo funcionan tus Préstamos?';
+        document.getElementById('contenido-guia-dinamico').innerHTML = `
+          <p><strong class="text-blue-400">Coche, estudios o reformas.</strong> Al indicar la fecha de inicio, la app calcula el capital amortizado, los intereses abonados y el coste final de la operación.</p>
+        `;
+        document.getElementById('titulo-form').textContent = 'Añadir Préstamo Personal';
+        document.getElementById('titulo-seccion-lista').textContent = 'Tus Préstamos Personales';
+        inputNombre.placeholder = 'Ej: Préstamo Coche, Reforma Hogar';
+        btnGuardar.className = 'w-full bg-blue-500 hover:bg-blue-400 text-slate-950 font-black py-3.5 rounded-xl transition text-base shadow-lg shadow-blue-500/20';
+        campoCatForm.classList.add('hidden');
+        campoExtraHipo.classList.add('hidden');
+        selectorMetodoBox.classList.remove('hidden');
+      } else {
+        panelResumen.className = 'glass-card glass-card-hipotecas rounded-3xl p-6 space-y-5 transition-all duration-300';
+        document.getElementById('lbl-total-deuda').textContent = 'Pendiente en Hipotecas';
+        document.getElementById('titulo-guia').textContent = '¿Cómo controlar tu Hipoteca?';
+        document.getElementById('contenido-guia-dinamico').innerHTML = `
+          <p><strong class="text-purple-400">Tu casa y tu patrimonio.</strong> Observa cuánto capital has devuelto, cuántos intereses llevas abonados y el coste total al finalizar tu hipoteca.</p>
+        `;
+        document.getElementById('titulo-form').textContent = 'Añadir Hipoteca';
+        document.getElementById('titulo-seccion-lista').textContent = 'Tus Hipotecas Registradas';
+        inputNombre.placeholder = 'Ej: Hipoteca Vivienda Habitual';
+        btnGuardar.className = 'w-full bg-purple-500 hover:bg-purple-400 text-slate-950 font-black py-3.5 rounded-xl transition text-base shadow-lg shadow-purple-500/20';
+        campoCatForm.classList.add('hidden');
+        campoExtraHipo.classList.remove('hidden');
+        selectorMetodoBox.classList.add('hidden');
+      }
+
+      cancelarEdicion();
+      cargarDeudas();
+    }
+
+    function toggleAccordion(contentId, chevronId) {
+      const content = document.getElementById(contentId);
+      const chevron = document.getElementById(chevronId);
+      if (!content || !chevron) return;
+      content.classList.toggle('open');
+      chevron.classList.toggle('rotate');
+    }
+
+    function setEstrategia(tipo) {
+      estrategia = tipo;
+      const btnNieve = document.getElementById('btn-nieve');
+      const btnAva = document.getElementById('btn-avalancha');
+
+      if (tipo === 'nieve') {
+        btnNieve.className = 'py-3 text-sm font-black rounded-xl transition bg-emerald-500 text-slate-950 shadow-lg shadow-emerald-500/25';
+        btnAva.className = 'py-3 text-sm font-bold rounded-xl transition bg-indigo-500/20 text-indigo-300 border border-indigo-500/35 hover:bg-indigo-500/30';
+      } else {
+        btnAva.className = 'py-3 text-sm font-black rounded-xl transition bg-indigo-500 text-slate-950 shadow-lg shadow-indigo-500/25';
+        btnNieve.className = 'py-3 text-sm font-bold rounded-xl transition bg-emerald-500/20 text-emerald-300 border border-emerald-500/35 hover:bg-emerald-500/30';
+      }
+      cargarDeudas();
+    }
+
+    function validarFormularioEnVivo() {
+      const original = parsearNumeroEuropeo(document.getElementById('deuda-original').value);
+      const saldo = parsearNumeroEuropeo(document.getElementById('deuda-saldo').value);
+      const cuota = parsearNumeroEuropeo(document.getElementById('deuda-cuota').value);
+      const tae = parsearNumeroEuropeo(document.getElementById('deuda-tae').value) || 0;
+      const boxAlerta = document.getElementById('alerta-validacion-form');
+
+      let avisos = [];
+      if (!isNaN(original) && !isNaN(saldo) && saldo > original) {
+        avisos.push('⚠️ El <strong>saldo pendiente</strong> es mayor que el monto inicial.');
+      }
+      if (!isNaN(saldo) && !isNaN(cuota) && tae > 0) {
+        const interesMensual = saldo * ((tae / 100) / 12);
+        if (cuota <= interesMensual) {
+          avisos.push(`⚠️ Con un ${tae}% TAE, esta cuota no cubre los intereses mensuales (${formatearMoneda(interesMensual)} ${monedaActual}).`);
+        }
+      }
+
+      if (avisos.length > 0) {
+        boxAlerta.innerHTML = avisos.join('<br>');
+        boxAlerta.classList.remove('hidden');
+      } else {
+        boxAlerta.classList.add('hidden');
+      }
+    }
+
+    function deducirTAEMatematica(original, saldo, cuota) {
+      if (cuota <= 0 || saldo <= 0) return 12.0;
+      let ratio = (cuota * 12) / saldo;
+      let taeEstimada = ratio * 45;
+      return Math.min(28.0, Math.max(2.5, parseFloat(taeEstimada.toFixed(2))));
+    }
+
+    function guardarDeuda(event) {
+      event.preventDefault();
+      const idExistente = document.getElementById('edit-deuda-id').value;
+      const nombre = document.getElementById('deuda-nombre').value.trim();
+      const original = parsearNumeroEuropeo(document.getElementById('deuda-original').value);
+      const saldo = parsearNumeroEuropeo(document.getElementById('deuda-saldo').value);
+      const cuota = parsearNumeroEuropeo(document.getElementById('deuda-cuota').value);
+      let taeInput = parsearNumeroEuropeo(document.getElementById('deuda-tae').value);
+      const inicio = document.getElementById('deuda-inicio').value;
+      const sobrefinanciacion = parsearNumeroEuropeo(document.getElementById('deuda-sobrefinanciacion').value) || 0;
+
+      if (!nombre || isNaN(original) || isNaN(saldo) || isNaN(cuota) || !inicio) {
+        mostrarToast('Revisa los importes introducidos en el formulario', 'warn');
+        return;
+      }
+
+      if (isNaN(taeInput) || taeInput <= 0) {
+        taeInput = deducirTAEMatematica(original, saldo, cuota);
+      } else {
+        taeInput = parseFloat(taeInput.toFixed(2));
+      }
+
+      const categoriaFinal = (seccionActual === 'global' || idExistente)
+        ? document.getElementById('deuda-categoria-select').value
+        : seccionActual;
+
+      const tx = db.transaction(['deudas'], 'readwrite');
+      const store = tx.objectStore('deudas');
+
+      if (idExistente) {
+        const idNum = parseInt(idExistente);
+        const getReq = store.get(idNum);
+        getReq.onsuccess = () => {
+          const prev = getReq.result || {};
+          const datosActualizados = {
+            id: idNum,
+            nombre,
+            original,
+            saldo,
+            cuota,
+            tae: taeInput,
+            inicio,
+            sobrefinanciacion: categoriaFinal === 'hipotecas' ? sobrefinanciacion : 0,
+            tipoSeccion: categoriaFinal,
+            historialExtras: prev.historialExtras || []
+          };
+          store.put(datosActualizados);
+        };
+      } else {
+        const nuevoObjeto = {
+          nombre,
+          original,
+          saldo,
+          cuota,
+          tae: taeInput,
+          inicio,
+          sobrefinanciacion: categoriaFinal === 'hipotecas' ? sobrefinanciacion : 0,
+          tipoSeccion: categoriaFinal,
+          historialExtras: []
+        };
+        store.add(nuevoObjeto);
+      }
+
+      tx.oncomplete = () => {
+        cancelarEdicion();
+        const secForm = document.getElementById('sec-nueva-deuda');
+        if (secForm.classList.contains('open')) {
+          toggleAccordion('sec-nueva-deuda', 'chev-nueva-deuda');
+        }
+        mostrarToast(idExistente ? '✅ Registro actualizado' : '✅ Registro guardado en tu lista');
+        cargarDeudas();
+        guardarEnNubeGlobal();
+      };
+    }
+
+    function cargarEdicion(id) {
+      const tx = db.transaction(['deudas'], 'readonly');
+      const req = tx.objectStore('deudas').get(id);
+
+      req.onsuccess = () => {
+        const item = req.result;
+        if (!item) return;
+
+        const cat = item.tipoSeccion || 'creditos';
+        document.getElementById('edit-deuda-id').value = item.id;
+        document.getElementById('deuda-categoria-select').value = cat;
+        document.getElementById('campo-categoria-form').classList.remove('hidden');
+        cambiarCategoriaFormulario(cat);
+
+        document.getElementById('deuda-nombre').value = item.nombre;
+        document.getElementById('deuda-original').value = formatearMoneda(item.original);
+        document.getElementById('deuda-saldo').value = formatearMoneda(item.saldo);
+        document.getElementById('deuda-cuota').value = formatearMoneda(item.cuota);
+        document.getElementById('deuda-tae').value = item.tae;
+        document.getElementById('deuda-inicio').value = item.inicio;
+        document.getElementById('deuda-sobrefinanciacion').value = item.sobrefinanciacion ? formatearMoneda(item.sobrefinanciacion) : '';
+
+        document.getElementById('btn-guardar-form').textContent = 'Actualizar Registro';
+        document.getElementById('btn-cancelar-edit').classList.remove('hidden');
+        validarFormularioEnVivo();
+
+        const secForm = document.getElementById('sec-nueva-deuda');
+        if (!secForm.classList.contains('open')) {
+          toggleAccordion('sec-nueva-deuda', 'chev-nueva-deuda');
+        }
+        secForm.scrollIntoView({ behavior: 'smooth' });
+      };
+    }
+
+    function cancelarEdicion() {
+      document.getElementById('form-deuda').reset();
+      document.getElementById('edit-deuda-id').value = '';
+      document.getElementById('alerta-validacion-form').classList.add('hidden');
+      document.getElementById('btn-guardar-form').textContent = 'Guardar en mi Lista';
+      document.getElementById('btn-cancelar-edit').classList.add('hidden');
+      if (seccionActual !== 'global') {
+        document.getElementById('campo-categoria-form').classList.add('hidden');
+      }
+    }
+
+    function borrarDeuda(id) {
+      abrirModalConfirmacion(
+        'Eliminar Registro',
+        '¿Deseas eliminar esta deuda de tu lista? Esta acción actualizará también tu copia en la nube.',
+        () => {
+          const tx = db.transaction(['deudas'], 'readwrite');
+          tx.objectStore('deudas').delete(id);
+          tx.oncomplete = () => {
+            mostrarToast('🗑️ Registro eliminado');
+            cargarDeudas();
+            guardarEnNubeGlobal();
+          };
+        }
+      );
+    }
+
+    function amortizarExtra(id) {
+      deudaIdPagoExtraActivo = id;
+      document.getElementById('input-modal-extra-monto').value = '';
+      document.getElementById('modal-pago-extra').classList.remove('hidden');
+      setTimeout(() => document.getElementById('input-modal-extra-monto').focus(), 100);
+    }
+
+    function cerrarModalPagoExtra() {
+      deudaIdPagoExtraActivo = null;
+      document.getElementById('modal-pago-extra').classList.add('hidden');
+    }
+
+    function confirmarPagoExtraModal() {
+      const monto = parsearNumeroEuropeo(document.getElementById('input-modal-extra-monto').value);
+      if (!deudaIdPagoExtraActivo || isNaN(monto) || monto <= 0) {
+        mostrarToast('Introduce un importe válido mayor que 0', 'warn');
+        return;
+      }
+
+      const id = deudaIdPagoExtraActivo;
+      cerrarModalPagoExtra();
+
+      const tx = db.transaction(['deudas'], 'readwrite');
+      const store = tx.objectStore('deudas');
+      const request = store.get(id);
+
+      request.onsuccess = () => {
+        const deuda = request.result;
+        if (!deuda) return;
+        deuda.saldo = Math.max(0, deuda.saldo - monto);
+        if (!Array.isArray(deuda.historialExtras)) deuda.historialExtras = [];
+        deuda.historialExtras.unshift({
+          fecha: new Date().toLocaleDateString('es-ES'),
+          monto: monto
+        });
+        store.put(deuda);
+        tx.oncomplete = () => {
+          mostrarToast(`⚡ ¡Amortizados ${formatearMoneda(monto)} ${monedaActual} extra!`);
+          cargarDeudas();
+          guardarEnNubeGlobal();
+        };
+      };
+    }
+
+    function cargarDeudas() {
+      if (!db) return;
+      const tx = db.transaction(['deudas'], 'readonly');
+      const request = tx.objectStore('deudas').getAll();
+
+      request.onsuccess = () => {
+        let todasDeudas = request.result || [];
+        let deudasFiltradas = seccionActual === 'global'
+          ? [...todasDeudas]
+          : todasDeudas.filter(d => (d.tipoSeccion || 'creditos') === seccionActual);
+
+        if (estrategia === 'nieve') {
+          deudasFiltradas.sort((a, b) => a.saldo - b.saldo);
+        } else {
+          deudasFiltradas.sort((a, b) => b.tae - a.tae);
+        }
+
+        renderizarApp(deudasFiltradas);
+      };
+    }
+
+    function calcularMesesPasados(fechaInicioStr) {
+      if (!fechaInicioStr) return 0;
+      const [yearStr, monthStr] = fechaInicioStr.split('-');
+      const fechaInicio = new Date(parseInt(yearStr), parseInt(monthStr) - 1, 1);
+      const hoy = new Date();
+      let meses = (hoy.getFullYear() - fechaInicio.getFullYear()) * 12;
+      meses += hoy.getMonth() - fechaInicio.getMonth();
+      return Math.max(0, meses);
+    }
+
+    function calcularFechaFinExacta(meses) {
+      if (!meses || meses >= 999) return 'Indefinido';
+      const f = new Date();
+      f.setMonth(f.getMonth() + meses);
+      return f.toLocaleDateString('es-ES', { year: 'numeric', month: 'long' });
+    }
+
+    function obtenerEtiquetaCategoria(tipo) {
+      if (tipo === 'hipotecas') return '<span class="text-[10px] bg-purple-500/20 text-purple-300 px-2 py-0.5 rounded-full font-bold">🏠 Hipoteca</span>';
+      if (tipo === 'prestamos') return '<span class="text-[10px] bg-blue-500/20 text-blue-300 px-2 py-0.5 rounded-full font-bold">🚗 Préstamo</span>';
+      return '<span class="text-[10px] bg-emerald-500/20 text-emerald-300 px-2 py-0.5 rounded-full font-bold">💳 Crédito</span>';
+    }
+
+    function renderizarApp(deudas) {
+      const contenedor = document.getElementById('lista-deudas');
+      contenedor.innerHTML = '';
+
+      let totalDeudaPendiente = 0;
+      let totalOriginalPrestado = 0;
+      let totalAbonadoHistorico = 0;
+      let totalCosteFinalConsolidado = 0;
+      let totalCuotas = 0;
+      const extra = parsearNumeroEuropeo(document.getElementById('input-extra').value) || 0;
+
+      document.getElementById('total-extra').textContent = `${formatearMoneda(extra)} ${monedaActual}/mes`;
+
+      if (deudas.length === 0) {
+        contenedor.innerHTML = `
+          <div class="text-center py-10 glass-card rounded-2xl p-6">
+            <p class="text-slate-300 text-lg font-bold">No hay registros en esta vista.</p>
+            <p class="text-xs text-slate-400 mt-1">Pulsa en <strong>Añadir</strong> para registrar tu primer seguimiento.</p>
+          </div>`;
+        document.getElementById('total-deuda').textContent = `0,00 ${monedaActual}`;
+        document.getElementById('total-cuotas').textContent = `0,00 ${monedaActual}/mes`;
+        document.getElementById('fecha-libertad').textContent = '¡Sin Deudas!';
+        document.getElementById('total-abonado-historico').textContent = `0,00 ${monedaActual}`;
+        document.getElementById('total-coste-final-global').textContent = `0,00 ${monedaActual}`;
+        document.getElementById('porcentaje-global').textContent = '0%';
+        document.getElementById('bar-progreso-global').style.width = '0%';
+        return;
+      }
+
+      let maxMesesRestantes = 0;
+
+      deudas.forEach((item, index) => {
+        totalDeudaPendiente += item.saldo;
+        totalOriginalPrestado += item.original;
+        totalCuotas += item.cuota;
+
+        const mesesPasados = calcularMesesPasados(item.inicio);
+        const capitalAmortizado = Math.max(0, item.original - item.saldo);
+        totalAbonadoHistorico += capitalAmortizado;
+
+        // Cálculo de lo ya pagado en cuotas hasta hoy e intereses pasados
+        const extrasList = Array.isArray(item.historialExtras) ? item.historialExtras : [];
+        const totalExtrasItem = extrasList.reduce((acc, el) => acc + (el.monto || 0), 0);
+        const pagadoEnCuotasPasadas = mesesPasados * item.cuota;
+        const totalEntregadoHastaHoy = Math.max(capitalAmortizado, pagadoEnCuotasPasadas + totalExtrasItem);
+        const interesesPagadosHastaHoy = Math.max(0, totalEntregadoHastaHoy - capitalAmortizado);
+
+        const porcentajePagado = item.original > 0
+          ? Math.min(100, Math.max(0, (capitalAmortizado / item.original) * 100))
+          : 100;
+
+        const esTarget = index === 0 && item.saldo > 0;
+        const cuotaEfectiva = item.cuota + (esTarget ? extra : 0);
+        
+        const tasaMensual = (item.tae / 100) / 12;
+        let mesesRestantes = 0;
+        let saldoTemp = item.saldo;
+        let interesesFuturos = 0;
+
+        if (saldoTemp <= 0) {
+          mesesRestantes = 0;
+        } else if (cuotaEfectiva > saldoTemp * tasaMensual) {
+          while (saldoTemp > 0 && mesesRestantes < 600) {
+            let interesMes = saldoTemp * tasaMensual;
+            interesesFuturos += interesMes;
+            saldoTemp = saldoTemp + interesMes - cuotaEfectiva;
+            mesesRestantes++;
+          }
+        } else {
+          mesesRestantes = 999;
+        }
+
+        if (mesesRestantes > maxMesesRestantes && mesesRestantes !== 999) maxMesesRestantes = mesesRestantes;
+
+        // Coste Final Total de la operación (Pasado + Futuro)
+        const costeTotalOperacion = mesesRestantes === 999
+          ? totalEntregadoHastaHoy + item.saldo
+          : totalEntregadoHastaHoy + item.saldo + interesesFuturos;
+        const sobrecosteTotalIntereses = Math.max(0, costeTotalOperacion - item.original);
+        totalCosteFinalConsolidado += costeTotalOperacion;
+
+        let colorPeligro = 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20';
+        let textoPeligro = 'Controlada';
+        if (item.tae >= 15) {
+          colorPeligro = 'text-rose-400 bg-rose-500/10 border-rose-500/20';
+          textoPeligro = '🔴 Alta';
+        } else if (item.tae >= 8) {
+          colorPeligro = 'text-amber-400 bg-amber-500/10 border-amber-500/20';
+          textoPeligro = '🟡 Media';
+        }
+
+        let costoTotalSobrefinanciacion = 0;
+        if (item.sobrefinanciacion > 0) {
+          costoTotalSobrefinanciacion = item.sobrefinanciacion * (1 + (tasaMensual * (mesesRestantes === 999 ? 120 : mesesRestantes)));
+        }
+
+        const fechaFinTargetStr = item.saldo <= 0 ? '¡Liquidada!' : calcularFechaFinExacta(mesesRestantes);
+        const catTipo = item.tipoSeccion || 'creditos';
+
+        const historialExtrasHTML = extrasList.length > 0
+          ? `
+            <div class="bg-emerald-500/10 border border-emerald-500/25 p-3.5 rounded-xl text-xs space-y-2">
+              <div class="flex justify-between items-center">
+                <span class="font-bold text-emerald-300">⚡ Historial de Pagos Extra (${extrasList.length})</span>
+                <span class="font-black text-emerald-400">+${formatearMoneda(totalExtrasItem)} ${monedaActual}</span>
+              </div>
+              <div class="max-h-24 overflow-y-auto space-y-1 pr-1 text-[11px] text-slate-300">
+                ${extrasList.map(ex => `<div class="flex justify-between border-b border-emerald-500/10 pb-1"><span>📅 ${ex.fecha}</span><span class="font-bold text-emerald-300">${formatearMoneda(ex.monto)} ${monedaActual}</span></div>`).join('')}
+              </div>
+            </div>
+          `
+          : '';
+
+        const tarjeta = document.createElement('div');
+        tarjeta.className = `glass-card rounded-2xl overflow-hidden ${esTarget ? 'ring-2 ring-emerald-500/50' : ''}`;
+
+        tarjeta.innerHTML = `
+          <button onclick="toggleAccordion('det-${item.id}', 'chev-${item.id}')" class="w-full p-5 flex items-center justify-between text-left hover:bg-slate-800/30 transition">
+            <div class="flex items-center gap-3.5 w-full pr-2">
+              <span class="w-10 h-10 shrink-0 rounded-full ${esTarget ? 'bg-emerald-500 text-slate-950 font-black' : 'bg-slate-800/90 text-slate-300'} flex items-center justify-center text-base shadow">
+                ${catTipo === 'hipotecas' ? '🏠' : (catTipo === 'prestamos' ? '🚗' : index + 1)}
+              </span>
+              <div class="w-full">
+                <div class="flex items-center justify-between gap-2 flex-wrap">
+                  <h4 class="font-bold text-slate-100 text-lg flex items-center gap-2 flex-wrap">
+                    ${item.nombre}
+                    ${seccionActual === 'global' ? obtenerEtiquetaCategoria(catTipo) : ''}
+                    ${esTarget ? '<span class="text-[10px] bg-emerald-500/20 text-emerald-400 px-2 py-0.5 rounded-full font-bold">OBJETIVO</span>' : ''}
+                  </h4>
+                  <span class="text-base font-black text-emerald-400">${porcentajePagado.toFixed(0)}%</span>
+                </div>
+                <div class="w-full bg-slate-950/80 rounded-full h-2.5 mt-2 overflow-hidden border border-slate-800">
+                  <div class="bg-emerald-500 h-2.5 rounded-full transition-all duration-500" style="width: ${porcentajePagado}%"></div>
+                </div>
+              </div>
+            </div>
+            <svg id="chev-${item.id}" class="chevron w-5 h-5 text-slate-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+          </button>
+
+          <div id="det-${item.id}" class="accordion-content border-t border-slate-800/80 bg-slate-950/50 p-5 space-y-4">
+            <!-- Bloque 1: Camino Recorrido -->
+            <div class="bg-slate-900/80 p-4 rounded-xl border border-slate-800 space-y-2.5">
+              <span class="text-xs font-bold text-emerald-400 uppercase tracking-wider block">1. Camino Recorrido (${mesesPasados} meses pagando)</span>
+              <div class="grid grid-cols-2 gap-3 text-sm">
+                <div>
+                  <span class="text-slate-400 block text-xs">Capital Amortizado:</span>
+                  <span class="font-bold text-emerald-400">${formatearMoneda(capitalAmortizado)} ${monedaActual}</span>
+                </div>
+                <div>
+                  <span class="text-slate-400 block text-xs">Intereses Ya Pagados:</span>
+                  <span class="font-bold text-amber-300">~${formatearMoneda(interesesPagadosHastaHoy)} ${monedaActual}</span>
+                </div>
+              </div>
+              <div class="pt-2 border-t border-slate-800/80 flex justify-between items-center text-xs">
+                <span class="text-slate-400">Total Entregado al Banco hasta hoy:</span>
+                <span class="font-black text-slate-100">${formatearMoneda(totalEntregadoHastaHoy)} ${monedaActual}</span>
+              </div>
+            </div>
+
+            ${item.sobrefinanciacion > 0 ? `
+              <div class="bg-purple-500/10 border border-purple-500/30 p-3.5 rounded-xl text-xs space-y-1">
+                <span class="font-bold text-purple-300 block">⚠️ Dinero extra para coche/muebles: ${formatearMoneda(item.sobrefinanciacion)} ${monedaActual}</span>
+                <p class="text-slate-300">Coste real total proyectado al pagarlo a largo plazo: <strong class="text-rose-400">${formatearMoneda(costoTotalSobrefinanciacion)} ${monedaActual}</strong></p>
+              </div>
+            ` : ''}
+
+            ${historialExtrasHTML}
+
+            <!-- Bloque 2: Lo que queda por liquidar -->
+            <div class="bg-slate-900/80 p-4 rounded-xl border border-slate-800 space-y-2.5">
+              <span class="text-xs font-bold text-rose-400 uppercase tracking-wider block">2. Lo que te queda por liquidar</span>
+              <div class="grid grid-cols-2 gap-3 text-sm">
+                <div>
+                  <span class="text-slate-400 block text-xs">Capital Pendiente:</span>
+                  <span class="font-bold text-rose-400">${formatearMoneda(item.saldo)} ${monedaActual}</span>
+                </div>
+                <div>
+                  <span class="text-slate-400 block text-xs">Intereses Futuros Est.:</span>
+                  <span class="font-bold text-amber-300">${mesesRestantes === 999 ? 'Cuota baja' : '~' + formatearMoneda(interesesFuturos) + ' ' + monedaActual}</span>
+                </div>
+              </div>
+              <div class="pt-2 border-t border-slate-800/80 flex justify-between items-center text-xs">
+                <span class="text-slate-400">Tiempo Restante:</span>
+                <span class="font-bold text-emerald-400">${item.saldo <= 0 ? '¡Liquidada!' : (mesesRestantes === 999 ? 'Cuota insuficiente' : mesesRestantes + ' meses (' + fechaFinTargetStr + ')')}</span>
+              </div>
+            </div>
+
+            <!-- Bloque 3: Coste Total de la Operación -->
+            <div class="bg-amber-500/10 border border-amber-500/30 p-4 rounded-xl space-y-1.5">
+              <span class="text-[11px] font-bold text-amber-300 uppercase tracking-wider block">3. Foto Final: ¿Cuánto cuesta en total?</span>
+              <div class="flex justify-between items-baseline text-xs text-slate-300">
+                <span>Monto inicial pedido:</span>
+                <span class="font-bold">${formatearMoneda(item.original)} ${monedaActual}</span>
+              </div>
+              <div class="flex justify-between items-baseline text-sm">
+                <span class="text-slate-200 font-bold">Coste Final Total:</span>
+                <span class="font-black text-amber-300">${formatearMoneda(costeTotalOperacion)} ${monedaActual}</span>
+              </div>
+              <p class="text-[11px] text-slate-400 pt-0.5">Sobrecoste total en intereses: <strong class="text-rose-400">+${formatearMoneda(sobrecosteTotalIntereses)} ${monedaActual}</strong></p>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3 text-base">
+              <div class="bg-slate-900/80 p-3 rounded-xl border border-slate-800">
+                <span class="text-slate-400 block text-xs mb-1">Interés TAE</span>
+                <span class="font-bold text-slate-200 px-2 py-0.5 border rounded text-xs ${colorPeligro}">${item.tae}% (${textoPeligro})</span>
+              </div>
+              <div class="bg-slate-900/80 p-3 rounded-xl border border-slate-800">
+                <span class="text-slate-400 block text-xs mb-1">Cuota Mensual</span>
+                <span class="font-bold ${esTarget && extra > 0 ? 'text-emerald-400' : 'text-slate-200'}">${formatearMoneda(cuotaEfectiva)} ${monedaActual}</span>
+              </div>
+            </div>
+
+            <div class="flex items-center justify-between pt-2 gap-2">
+              <button onclick="amortizarExtra(${item.id})" class="text-xs bg-emerald-500/10 text-emerald-400 hover:bg-emerald-500/20 border border-emerald-500/30 px-3 py-2.5 rounded-xl font-bold transition flex items-center gap-1">
+                ⚡ Pago Extra
+              </button>
+              <button onclick="cargarEdicion(${item.id})" class="text-xs bg-blue-500/10 text-blue-400 hover:bg-blue-500/20 border border-blue-500/30 px-3 py-2.5 rounded-xl font-bold transition flex items-center gap-1">
+                ✏️ Editar
+              </button>
+              <button onclick="borrarDeuda(${item.id})" class="text-xs text-rose-400 hover:text-rose-300 font-bold px-2 py-2.5 transition">
+                Eliminar
+              </button>
+            </div>
+          </div>
+        `;
+
+        contenedor.appendChild(tarjeta);
+      });
+
+      const porcentajeGlobalCalc = totalOriginalPrestado > 0 ? (totalAbonadoHistorico / totalOriginalPrestado) * 100 : 0;
+      document.getElementById('total-abonado-historico').textContent = `${formatearMoneda(totalAbonadoHistorico)} ${monedaActual}`;
+      document.getElementById('total-coste-final-global').textContent = `${formatearMoneda(totalCosteFinalConsolidado)} ${monedaActual}`;
+      document.getElementById('porcentaje-global').textContent = `${porcentajeGlobalCalc.toFixed(0)}%`;
+      document.getElementById('bar-progreso-global').style.width = `${Math.min(100, Math.max(0, porcentajeGlobalCalc))}%`;
+
+      if (totalDeudaPendiente <= 0) {
+        document.getElementById('fecha-libertad').textContent = '¡100% Libre de Deudas!';
+      } else if (maxMesesRestantes > 0 && maxMesesRestantes < 999) {
+        const fechaActual = new Date();
+        fechaActual.setMonth(fechaActual.getMonth() + maxMesesRestantes);
+        document.getElementById('fecha-libertad').textContent = fechaActual.toLocaleDateString('es-ES', { year: 'numeric', month: 'long' });
+      } else {
+        document.getElementById('fecha-libertad').textContent = 'Revisa tus cuotas mínimas';
+      }
+
+      document.getElementById('total-deuda').textContent = `${formatearMoneda(totalDeudaPendiente)} ${monedaActual}`;
+      document.getElementById('total-cuotas').textContent = `${formatearMoneda(totalCuotas)} ${monedaActual}/mes`;
+    }
+
+    function actualizarSimulacion() {
+      cargarDeudas();
+    }
+
+    function calcularInteresReal() {
+      const prestado = parsearNumeroEuropeo(document.getElementById('calc1-prestado').value);
+      const cuota = parsearNumeroEuropeo(document.getElementById('calc1-cuota').value);
+      const meses = parseFloat(document.getElementById('calc1-meses').value);
+      const res = document.getElementById('res-calc-interes');
+
+      if (!prestado || !cuota || !meses) {
+        mostrarToast('Completa los tres campos para calcular', 'warn');
+        return;
+      }
+
+      const totalPagado = cuota * meses;
+      const interesesTotales = Math.max(0, totalPagado - prestado);
+      const porcentajeSobreprecio = (interesesTotales / prestado) * 100;
+
+      res.classList.remove('hidden');
+      res.innerHTML = `
+        <p class="text-slate-200">💰 <strong>Total Devuelto al Final:</strong> ${formatearMoneda(totalPagado)} ${monedaActual}</p>
+        <p class="text-rose-400">💸 <strong>Intereses Pagados al Banco:</strong> ${formatearMoneda(interesesTotales)} ${monedaActual} (${porcentajeSobreprecio.toFixed(1)}% extra)</p>
+      `;
+    }
+
+    function calcularSimulacionExtra() {
+      const deuda = parsearNumeroEuropeo(document.getElementById('calc-deuda').value);
+      const cuota = parsearNumeroEuropeo(document.getElementById('calc-cuota').value);
+      const extra = parsearNumeroEuropeo(document.getElementById('calc-extra').value);
+      const res = document.getElementById('res-calc-extra');
+
+      if (!deuda || !cuota || !extra) {
+        mostrarToast('Completa los datos para simular el ahorro', 'warn');
+        return;
+      }
+
+      const mesesSinExtra = Math.ceil(deuda / cuota);
+      const mesesConExtra = Math.ceil(Math.max(0, deuda - extra) / cuota);
+      const mesesAhorrados = Math.max(0, mesesSinExtra - mesesConExtra);
+
+      res.classList.remove('hidden');
+      res.innerHTML = `
+        🎉 <strong>¡Resultado!</strong> Al aportar <strong>${formatearMoneda(extra)} ${monedaActual}</strong> hoy, te ahorras aproximadamente <strong>${mesesAhorrados} meses</strong> de cuotas.
+      `;
+    }
+
+    function calcularCapacidadRiesgo() {
+      const ingresos = parsearNumeroEuropeo(document.getElementById('calc-ingresos').value);
+      const gastos = parsearNumeroEuropeo(document.getElementById('calc-gastos').value);
+      const res = document.getElementById('res-calc-riesgo');
+
+      if (!ingresos || isNaN(gastos)) {
+        mostrarToast('Introduce tus ingresos y cuotas actuales', 'warn');
+        return;
+      }
+
+      const ratio = (gastos / ingresos) * 100;
+      res.classList.remove('hidden');
+
+      if (ratio <= 35) {
+        res.className = 'bg-emerald-500/10 border border-emerald-500/30 p-4 rounded-xl text-sm text-emerald-300';
+        res.innerHTML = `✅ <strong>Nivel de Riesgo Bajo (${ratio.toFixed(1)}%):</strong> Estás dentro del límite sano recomendado (máximo 35% de tus ingresos).`;
+      } else if (ratio <= 50) {
+        res.className = 'bg-amber-500/10 border border-amber-500/30 p-4 rounded-xl text-sm text-amber-300';
+        res.innerHTML = `⚠️ <strong>Nivel de Riesgo Medio (${ratio.toFixed(1)}%):</strong> Destinas más del 35% de tus ingresos a deudas. Evita nuevos préstamos.`;
+      } else {
+        res.className = 'bg-rose-500/10 border border-rose-500/30 p-4 rounded-xl text-sm text-rose-300';
+        res.innerHTML = `🔴 <strong>Nivel de Riesgo Alto (${ratio.toFixed(1)}%):</strong> Endeudamiento elevado. Prioriza reducir tus deudas actuales.`;
+      }
+    }
+
+    function exportarBackupJSON() {
+      const tx = db.transaction(['deudas'], 'readonly');
+      const req = tx.objectStore('deudas').getAll();
+
+      req.onsuccess = () => {
+        const data = {
+          app: 'Deuda Cero',
+          version: '2.1.1',
+          moneda: monedaActual,
+          syncCode: syncCodeActual,
+          deudas: req.result || []
+        };
+
+        const jsonStr = JSON.stringify(data, null, 2);
+        const blob = new Blob([jsonStr], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `DeudaCero_v2.1.1_Backup_${new Date().toISOString().slice(0,10)}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+        mostrarToast('📥 Copia JSON descargada');
+      };
+    }
+
+    function importarBackupJSON(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const importedData = JSON.parse(e.target.result);
+          if (importedData.deudas && Array.isArray(importedData.deudas)) {
+            const tx = db.transaction(['deudas'], 'readwrite');
+            const store = tx.objectStore('deudas');
+            
+            importedData.deudas.forEach(item => {
+              delete item.id;
+              store.add(item);
+            });
+
+            tx.oncomplete = async () => {
+              if (importedData.moneda) await guardarMoneda(importedData.moneda, false);
+              mostrarToast('📤 ¡Copia de seguridad importada con éxito!');
+              cargarDeudas();
+              guardarEnNubeGlobal();
+            };
+          } else {
+            mostrarToast('El archivo seleccionado no tiene un formato válido', 'error');
+          }
+        } catch (err) {
+          mostrarToast('Error al leer el archivo de copia de seguridad', 'error');
+        }
+        event.target.value = '';
+      };
+      reader.readAsText(file);
+    }
+
+    function confirmarBorradoFabrica() {
+      abrirModalConfirmacion(
+        'Reiniciar Base de Datos',
+        '¿Estás seguro de que deseas borrar TODOS los registros guardados? Esta acción también vaciará tu respaldo asociado a este código en la nube.',
+        () => {
+          const tx = db.transaction(['deudas'], 'readwrite');
+          tx.objectStore('deudas').clear();
+          tx.oncomplete = () => {
+            mostrarToast('🗑️ Base de datos reiniciada');
+            cargarDeudas();
+            guardarEnNubeGlobal();
+          };
+        }
+      );
+    }
+
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('./sw.js').catch(err => console.error('Error SW:', err));
+    }
+  </script>
+</body>
+</html>
